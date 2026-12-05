@@ -1,0 +1,10 @@
+{
+  "name": "TEAM HARMONY",
+  "short_name": "HARMONY",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "lang": "ko"
+}

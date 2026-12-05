@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3428"/>
+      <stop offset="1" stop-color="#111111"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="640" fill="url(#bg)"/>
+  <circle cx="240" cy="230" r="92" fill="#e6d3a1"/>
+  <path d="M120 430c30-70 210-70 240 0v210H120z" fill="#1c1c1c"/>
+  <path d="M150 430c20-36 160-36 180 0" fill="none" stroke="#c6a15a" stroke-width="8"/>
+  <text x="240" y="560" text-anchor="middle" font-family="Segoe UI, Malgun Gothic, sans-serif" font-size="92" font-weight="700" fill="#f3e2b3">TM</text>
+  <text x="240" y="608" text-anchor="middle" font-family="Segoe UI, Malgun Gothic, sans-serif" font-size="22" fill="#d7c39a">MANAGER</text>
+</svg>
