@@ -582,6 +582,8 @@ begin
   elsif p_action = 'logout' then
     delete from harmony_sessions where token = coalesce(p_token, '');
     return jsonb_build_object('ok', true);
+  elsif p_action = 'newteam' then
+    return public.harmony_new_team();
   elsif p_action = 'demo' then
     if coalesce(team.setup_done, false) and (u is null or u.role <> 'coach') then
       return harmony_err('예시 팀 불러오기는 감독만 할 수 있습니다.', 403);
@@ -960,7 +962,27 @@ revoke all on function public.harmony_session_for(text) from public, anon, authe
 revoke all on function public.harmony_bootstrap(public.harmony_users, int) from public, anon, authenticated;
 revoke all on function public.harmony_seed() from public, anon, authenticated;
 revoke all on function public.harmony_msg(text) from public, anon, authenticated;
+create or replace function public.harmony_new_team()
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  delete from harmony_stats;
+  delete from harmony_reports;
+  delete from harmony_trainings;
+  delete from harmony_matches;
+  delete from harmony_feedbacks;
+  delete from harmony_checkins;
+  delete from harmony_sessions;
+  delete from harmony_fails;
+  delete from harmony_users;
+  delete from harmony_players;
+  update harmony_team set team_name = '', sport = '', setup_done = false where id = 1;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 revoke all on function public.harmony_call(text, jsonb, text) from public;
+revoke all on function public.harmony_new_team() from public;
+grant execute on function public.harmony_new_team() to anon, authenticated;
 grant execute on function public.harmony_call(text, jsonb, text) to anon, authenticated;
 
 do $$

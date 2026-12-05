@@ -14,11 +14,13 @@ async function harmonyCall(path, body) {
   let data;
   let error;
   try {
-    const res = await window.__harmonySb.rpc("harmony_call", {
-      p_action: action,
-      p_body: body || {},
-      p_token: token,
-    });
+    const res = action === "newteam"
+      ? await window.__harmonySb.rpc("harmony_new_team")
+      : await window.__harmonySb.rpc("harmony_call", {
+          p_action: action,
+          p_body: body || {},
+          p_token: token,
+        });
     data = res.data;
     error = res.error;
   } catch (e) {
@@ -27,6 +29,8 @@ async function harmonyCall(path, body) {
     throw err;
   }
   if (error) {
+    const missing = action === "newteam" && /harmony_new_team|schema cache/i.test(error.message || "");
+    if (missing) throw new Error(t("newteam.missing"));
     const err = new Error(t("reqfail"));
     err.code = "offline";
     throw err;

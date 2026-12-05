@@ -568,6 +568,8 @@ function renderLogin() {
       <p class="error">${esc(state.error || "")}</p>
       <button class="btn" type="submit">${t("login.go")}</button>
     </form>
+    <div class="actions"><button type="button" class="btn secondary" data-act="newteam">${t("newteam.btn")}</button></div>
+    <p class="hint">${t("newteam.login")}</p>
     ${phoneCard()}
     <div class="principles">
       <div><b>${t("p1")}</b><span>${t("p1s")}</span></div>
@@ -1051,6 +1053,11 @@ function renderGuide() {
       <p>${t("photo.credit")}</p>
     </article>
     <article class="card">
+      <h3>${t("newteam.h")}</h3>
+      <p class="hint">${t("newteam.hint")}</p>
+      <button type="button" class="btn danger" data-act="newteam">${t("newteam.btn")}</button>
+    </article>
+    <article class="card">
       <h3>${t("move.h")}</h3>
       <p>${t("move.1")}</p>
       <p>${t("move.2")}</p>
@@ -1241,6 +1248,23 @@ async function doSetup(form) {
   toast(t("toast.team"));
 }
 
+async function startNewTeam() {
+  if (!confirm(t("confirm.newteam"))) return;
+  await api("/api/newteam", {});
+  sessionStorage.removeItem("th_token");
+  state.me = null;
+  state.db = null;
+  state.banner = null;
+  state.teamName = "";
+  state.sport = "";
+  state.error = "";
+  state.tab = "";
+  state.screen = "setup";
+  location.hash = "";
+  render();
+  toast(t("toast.newteam"));
+}
+
 async function loadDemo() {
   if (state.me && !confirm(t("confirm.demo"))) return;
   const res = await api("/api/demo", {});
@@ -1363,6 +1387,7 @@ document.addEventListener("click", (e) => {
   }
   run(async () => {
     if (act === "demo") return loadDemo();
+    if (act === "newteam") return startNewTeam();
     if (act === "lock") {
       try { await api("/api/logout", {}); } catch (e) { /* 잠금은 로컬에서도 끝낸다 */ }
       sessionStorage.removeItem("th_token");
