@@ -178,17 +178,33 @@ function playerSeries(id) {
     .map((c) => ({ date: c.date, condition: Number(c.condition), satisfaction: Number(c.satisfaction) }));
 }
 
-function drawChart(canvas, rows) {
-  const w = Math.max(280, canvas.parentElement.clientWidth || 320);
-  const h = 200;
+function fitCanvas(canvas, h) {
+  const parent = canvas.parentElement;
+  canvas.style.width = "100%";
+  canvas.style.maxWidth = "100%";
+  let inner = 0;
+  if (parent) {
+    const style = getComputedStyle(parent);
+    const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    inner = parent.clientWidth - pad;
+  }
+  const w = Math.max(140, Math.floor(inner || 320));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.floor(w * dpr);
   canvas.height = Math.floor(h * dpr);
-  canvas.style.width = w + "px";
+  canvas.style.width = "100%";
+  canvas.style.maxWidth = "100%";
   canvas.style.height = h + "px";
   const g = canvas.getContext("2d");
-  g.scale(dpr, dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
+  g.font = "12px sans-serif";
+  return { g, w, h };
+}
+
+function drawChart(canvas, rows) {
+  const h = 200;
+  const { g, w } = fitCanvas(canvas, h);
   const pad = { l: 28, r: 12, t: 16, b: 28 };
   const iw = w - pad.l - pad.r;
   const ih = h - pad.t - pad.b;
@@ -227,12 +243,14 @@ function drawChart(canvas, rows) {
   line("condition", "#0f6a4c");
   line("satisfaction", "#24344d");
   g.fillStyle = "#5d6b66";
+  g.textAlign = "center";
   const step = Math.ceil(rows.length / 6);
   rows.forEach((r, i) => {
     if (i % step !== 0 && i !== rows.length - 1) return;
     const x = pad.l + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
-    g.fillText(String(r.date).slice(5), x - 14, h - 8);
+    g.fillText(String(r.date).slice(5), Math.min(w - 18, Math.max(18, x)), h - 8);
   });
+  g.textAlign = "start";
 }
 
 function paintCharts() {
@@ -326,17 +344,7 @@ function barSeries() {
 }
 
 function chartCanvas(canvas, h) {
-  const w = Math.max(280, canvas.parentElement.clientWidth || 320);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
-  canvas.style.width = w + "px";
-  canvas.style.height = h + "px";
-  const g = canvas.getContext("2d");
-  g.scale(dpr, dpr);
-  g.clearRect(0, 0, w, h);
-  g.font = "12px Malgun Gothic, sans-serif";
-  return { g, w, h };
+  return fitCanvas(canvas, h);
 }
 
 function drawStatLine(canvas, rows) {
@@ -375,21 +383,23 @@ function drawStatLine(canvas, rows) {
     g.fill();
   });
   g.fillStyle = "#5c6b7a";
+  g.textAlign = "center";
   const step = Math.ceil(rows.length / 6);
   rows.forEach((r, i) => {
     if (i % step !== 0 && i !== rows.length - 1) return;
     const x = pad.l + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
-    g.fillText(String(r.date).slice(5), x - 14, h - 8);
+    g.fillText(String(r.date).slice(5), Math.min(w - 18, Math.max(18, x)), h - 8);
   });
+  g.textAlign = "start";
 }
 
 function drawStatPie(canvas, slices) {
   const { g, w, h } = chartCanvas(canvas, 220);
   if (!slices.length) return;
   const total = slices.reduce((s, x) => s + x.value, 0);
-  const cx = Math.min(w * 0.34, 120);
+  const cx = w / 2;
   const cy = h / 2;
-  const r = Math.min(78, cy - 12);
+  const r = Math.max(28, Math.min(86, w / 2 - 16, h / 2 - 16));
   let ang = -Math.PI / 2;
   slices.forEach((s) => {
     const sweep = (s.value / total) * Math.PI * 2;
@@ -418,20 +428,27 @@ function drawStatBar(canvas, rows) {
   if (!list.length) return;
   const pad = { l: 8, r: 12, t: 12, b: 36 };
   const max = Math.max(...list.map((r) => r.value));
-  const gap = 10;
-  const bw = (w - pad.l - pad.r - gap * (list.length - 1)) / list.length;
+  const gap = Math.min(10, Math.max(4, w * 0.02));
+  const bw = Math.max(4, (w - pad.l - pad.r - gap * (list.length - 1)) / list.length);
+  g.textAlign = "center";
   list.forEach((r, i) => {
     const bh = ((h - pad.t - pad.b) * r.value) / max;
     const x = pad.l + i * (bw + gap);
     const y = h - pad.b - bh;
+    const mid = x + bw / 2;
     g.fillStyle = PALETTE[i % PALETTE.length];
     g.fillRect(x, y, bw, bh);
-    g.fillStyle = "#172033";
-    g.font = "12px Malgun Gothic, sans-serif";
-    g.fillText(String(r.value), x, y - 4);
+    g.font = "12px sans-serif";
+    if (y >= 16) {
+      g.fillStyle = "#172033";
+      g.fillText(String(r.value), mid, y - 4);
+    }
     g.fillStyle = "#5c6b7a";
-    g.fillText(String(r.label).slice(0, 6), x, h - 16);
+    g.font = bw < 36 ? "10px sans-serif" : "12px sans-serif";
+    const chars = Math.max(1, Math.floor(bw / (bw < 36 ? 8 : 10)));
+    g.fillText(String(r.label).slice(0, chars), mid, h - 14);
   });
+  g.textAlign = "start";
 }
 
 function statKey(row) {
@@ -1542,6 +1559,13 @@ window.addEventListener("hashchange", () => {
   const tab = location.hash.replace("#", "");
   const allowed = TABS[state.me.role].map((t) => t[0]);
   if (allowed.includes(tab) && tab !== state.tab) setTab(tab);
+});
+
+let chartResize;
+window.addEventListener("resize", () => {
+  if (state.screen !== "app") return;
+  clearTimeout(chartResize);
+  chartResize = setTimeout(paintCharts, 120);
 });
 
 boot();
