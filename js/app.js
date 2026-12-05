@@ -1151,7 +1151,7 @@ async function boot() {
     await reload();
   } catch (e) {
     state.screen = "needserver";
-    state.error = e.message;
+    state.error = e.message === t("svc.need") ? "" : e.message;
     render();
   }
 }
